@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Écran interventions</title>
+  <style>
+    *{box-sizing:border-box} body{margin:0;background:#07131f;color:white;font-family:Arial,Helvetica,sans-serif;overflow:hidden}.header{height:86px;background:#10263a;display:flex;align-items:center;justify-content:space-between;padding:0 34px;border-bottom:4px solid #1e88e5}.title{font-size:38px;font-weight:1000}.clock{font-size:24px;color:#bcd4ea;font-weight:800}.content{height:calc(100vh - 86px);padding:22px;overflow:hidden}.cards{display:grid;grid-template-columns:1fr;gap:16px}.card{border-radius:24px;padding:20px 24px;background:#12263a;border-left:18px solid #9aa8b5;box-shadow:0 12px 30px rgba(0,0,0,.28)}.card.urgent{border-left-color:#e53935;background:#3a1717}.card.done{border-left-color:#43a047;opacity:.66}.line1{display:grid;grid-template-columns:170px 1.1fr 1.4fr 230px 190px;gap:20px;align-items:center}.date{font-size:30px;font-weight:1000;color:#d8eaff}.client{font-size:38px;font-weight:1000}.adresse{font-size:26px;color:#d6e2ee}.nature{font-size:28px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.badge{border-radius:999px;padding:12px 18px;font-size:24px;font-weight:1000;text-align:center}.todo{background:#e53935;color:white}.doing{background:#fb8c00;color:white}.doneb{background:#43a047;color:white}.empty{height:70vh;display:flex;align-items:center;justify-content:center;font-size:44px;color:#9db6cc;font-weight:900}.smalltop{font-size:18px;color:#a8c0d6;margin-bottom:6px;font-weight:800}@media(max-width:1100px){.line1{grid-template-columns:1fr}.nature{white-space:normal}.card{padding:18px}.client{font-size:34px}.adresse,.nature{font-size:24px}}
+  </style>
+</head>
+<body>
+  <div class="header"><div class="title">INTERVENTIONS</div><div class="clock" id="clock"></div></div>
+  <div class="content"><div id="cards" class="cards"></div></div>
+<script>
+function badgeClass(statut){ if(statut === 'TERMINE') return 'doneb'; if(statut === 'EN COURS') return 'doing'; return 'todo'; }
+function cardClass(i){ let c='card'; if(i.urgence === 'URGENT' && i.statut !== 'TERMINE') c+=' urgent'; if(i.statut === 'TERMINE') c+=' done'; return c; }
+async function load(){
+  try{
+    const r = await fetch('/api/interventions?_=' + Date.now());
+    const data = await r.json();
+    const root = document.getElementById('cards');
+    if(!data.length){ root.innerHTML = '<div class="empty">Aucune intervention</div>'; return; }
+    root.innerHTML = data.slice(0, 9).map(i => `
+      <div class="${cardClass(i)}">
+        <div class="line1">
+          <div><div class="smalltop">DATE</div><div class="date">${i.date_intervention || ''}</div></div>
+          <div><div class="smalltop">CLIENT</div><div class="client">${escapeHtml(i.client)}</div></div>
+          <div><div class="smalltop">ADRESSE</div><div class="adresse">${escapeHtml(i.adresse)}</div></div>
+          <div><div class="smalltop">NATURE</div><div class="nature">${escapeHtml(i.nature)}</div></div>
+          <div><div class="smalltop">STATUT</div><div class="badge ${badgeClass(i.statut)}">${i.urgence === 'URGENT' && i.statut !== 'TERMINE' ? 'URGENT' : i.statut}</div></div>
+        </div>
+      </div>`).join('');
+  }catch(e){ document.getElementById('cards').innerHTML = '<div class="empty">Connexion...</div>'; }
+}
+function escapeHtml(s){return String(s||'').replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));}
+function tick(){document.getElementById('clock').textContent = new Date().toLocaleString('fr-FR');}
+setInterval(load, 2000); setInterval(tick, 1000); load(); tick();
+</script>
+</body>
+</html>
